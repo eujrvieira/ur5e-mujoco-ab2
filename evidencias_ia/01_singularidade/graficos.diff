@@ -1,0 +1,28 @@
+--- UR5e_Projeto2_Testes_ABCD.zip/graficos_ab2.py
++++ UR5e_Ajuste_Cenario2.zip/graficos_ab2.py
+@@ -37,6 +37,25 @@
+     units=['Ângulo (°)','Velocidade (°/s)','Posição (m)','Velocidade (m/s)','Erro (mm)','w (m³)','σmin (J sem escala)']
+     for ax,title,unit in zip(axs,titles,units):ax.set(title=title,ylabel=unit);ax.grid(alpha=.25);ax.legend(fontsize=7,ncol=4,loc='best')
+     axs[-1].set_xlabel('Tempo de simulação (s)');fig.suptitle(f'UR5e — Cenário {cenario} | linhas verticais: menor σmin de cada execução',fontsize=15);path=OUT/f'cenario{cenario}_paineis.png';fig.savefig(path,dpi=160);plt.close(fig);print('Figura:',path)
++    if cenario==2:
++        # Complemento de leitura: os limites ±180 graus/s nos painéis
++        # principais podem esconder diferenças pequenas. Curvas em escala
++        # comum para os dois métodos, sem substituir os gráficos obrigatórios.
++        fig2,axes=plt.subplots(4,1,sharex=True,figsize=(10,9),layout='constrained')
++        for n,(name,a) in enumerate(datasets):
++            t=a['tempo_s'];ls='-' if name=='PINV' else '--';color=colors[0] if name=='PINV' else colors[1]
++            def peak(prefix):
++                return np.max(np.abs(np.degrees(np.column_stack([a[f'{prefix}{j+1}_rad_s'] for j in range(6)]))),axis=1)
++            axes[0].plot(t,peak('qd'),ls,color=color,label=name)
++            axes[1].plot(t,peak('raw'),ls,color=color,label=name)
++            axes[2].plot(t,a['erro_m']*1000,ls,color=color,label=name)
++            axes[3].plot(t,np.degrees(a['erro_ori_rad']),ls,color=color,label=name)
++        for ax,title,unit in zip(axes,['Maior velocidade articular medida a cada instante','Maior comando bruto antes da saturação','Erro de posição','Erro de orientação'],['°/s','°/s','mm','°']):
++            ax.set(title=title,ylabel=unit);ax.grid(alpha=.25);ax.legend()
++            ax.axvspan(4.,4.65,color='gray',alpha=.12)
++        axes[-1].set_xlabel('Tempo de simulação (s)')
++        fig2.suptitle('Cenário 2 — comparação PINV × DLS | faixa cinza: excursão na direção fraca')
++        extra=OUT/'cenario2_comparacao_detalhada.png';fig2.savefig(extra,dpi=160);plt.close(fig2);print('Figura complementar:',extra)
+     fig=plt.figure(figsize=(8,6));ax=fig.add_subplot(111,projection='3d')
+     for n,(name,a) in enumerate(datasets):
+         if n==0:ax.plot(a['pd_x_m'],a['pd_y_m'],a['pd_z_m'],'k--',label='Desejada')

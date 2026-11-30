@@ -1,0 +1,11 @@
+{
+  "status": "CONCLUIDO",
+  "amostras": 601,
+  "duracao_ref_s": 5.0,
+  "lambda": 0.04,
+  "saturacoes": 0,
+  "pico_bruto_graus_s": 4.626044012709363,
+  "pico_medido_graus_s": 4.633546409795865,
+  "erro_max_mm": 0.3865223576918508,
+  "sigma_min": 0.2082666174945033
+}

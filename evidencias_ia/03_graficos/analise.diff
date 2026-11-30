@@ -1,0 +1,25 @@
+--- UR5e_Ajuste_Parte_C.zip/analisar_manipulabilidade_ab2.py
++++ UR5e_Ajuste_Final_Graficos.zip/analisar_manipulabilidade_ab2.py
+@@ -49,7 +49,7 @@
+         for ix,c in enumerate(angles):
+             q=qbase.copy();q[[2,4]]=np.deg2rad([c,b]);W[iy,ix],_,S[iy,ix]=metricas(jacobiana(fk,q))
+     xx,yy=np.meshgrid(angles,wrist);np.savetxt(out/'mapa_w.csv',np.c_[xx.ravel(),yy.ravel(),W.ravel(),S.ravel()],delimiter=',',header='q3_graus,q5_graus,w,sigma_min',comments='')
+-    fig,ax=plt.subplots(figsize=(9,6));im=ax.pcolormesh(xx,yy,W,shading='auto',cmap='viridis');fig.colorbar(im,ax=ax,label='w (m³, Jacobiana geométrica sem escala)');ax.axvline(0,color='white',ls='--',label='J3=0 (cotovelo)');ax.axhline(0,color='orange',ls='--',label='J5=0 (punho)');ax.axhline(180,color='orange',ls='--');ax.axhline(-180,color='orange',ls='--');ax.set(xlabel='J3 (°)',ylabel='J5 (°)',title='UR5e — mapa de manipulabilidade (demais juntas fixas)');ax.legend();fig.tight_layout();fig.savefig(out/'mapa_w.png',dpi=160);plt.close(fig)
++    fig,ax=plt.subplots(figsize=(9,6));im=ax.pcolormesh(xx,yy,W,shading='auto',cmap='viridis');fig.colorbar(im,ax=ax,label='w (m³, Jacobiana geométrica sem escala)');ax.axvline(0,color='white',ls='--',label='J3=0 (cotovelo)');ax.axhline(0,color='orange',ls='--',label='J5=0° ou ±180° (punho)');ax.axhline(180,color='orange',ls='--');ax.axhline(-180,color='orange',ls='--');ax.set(xlabel='J3 (°)',ylabel='J5 (°)',title='UR5e — mapa de manipulabilidade (demais juntas fixas)');ax.legend();fig.tight_layout();fig.savefig(out/'mapa_w.png',dpi=160);plt.close(fig)
+     # Escolhe três configurações pelo condicionamento da Jacobiana LINEAR.
+     rng=np.random.default_rng(12);low,high=m.jnt_range[fk.jids].T; qs=list(rng.uniform(np.maximum(low,-np.pi),np.minimum(high,np.pi),(700,6)))
+     qs.sort(key=lambda q: np.linalg.svd(jacobiana(fk,q)[:3],compute_uv=False)[-1]); near=[]
+@@ -65,11 +65,11 @@
+     selected=[pool[-1],pool[len(pool)//2],pool[0]]
+     # Elipsoide linear: próximo de uma singularidade de pose não implica necessariamente perda linear.
+     phi,theta=np.meshgrid(np.linspace(0,2*np.pi,45),np.linspace(0,np.pi,25));sphere=np.stack([np.cos(phi)*np.sin(theta),np.sin(phi)*np.sin(theta),np.cos(theta)])
+-    fig=plt.figure(figsize=(13,5));maxr=max(np.linalg.svd(jacobiana(fk,q)[:3],compute_uv=False)[0] for q in selected)
++    fig=plt.figure(figsize=(15,6));maxr=max(np.linalg.svd(jacobiana(fk,q)[:3],compute_uv=False)[0] for q in selected)
+     er=[]
+     for i,(name,q) in enumerate(zip(['Maior σmin linear amostrado','σmin linear intermediário','Menor σmin linear amostrado'],selected)):
+         J=jacobiana(fk,q);U,s,_=np.linalg.svd(J[:3],full_matrices=False);xyz=(U@np.diag(s)@sphere.reshape(3,-1)).reshape(sphere.shape);ax=fig.add_subplot(1,3,i+1,projection='3d');ax.plot_surface(*xyz,cmap='viridis',alpha=.7);ax.set(xlim=(-maxr,maxr),ylim=(-maxr,maxr),zlim=(-maxr,maxr),xlabel='vx (m/s)',ylabel='vy (m/s)',zlabel='vz (m/s)',title=f'{name}\nσmin linear={s[-1]:.3g} | pose={metricas(J)[2]:.3g}');ax.set_box_aspect((1,1,1));er.append([name,*np.degrees(q),*s,metricas(J)[2],metricas(J)[1]]);print(name, 'sigma_min_linear=',f'{s[-1]:.6g}', 'sigma_min_pose=',f'{metricas(J)[2]:.6g}', 'kappa_pose=',f'{metricas(J)[1]:.6g}')
+-    fig.suptitle('Elipsoides de velocidade linear — mesma escala; ||q̇||₂ ≤ 1 rad/s');fig.tight_layout();fig.savefig(out/'elipsoides.png',dpi=160);plt.close(fig)
++    fig.suptitle('Elipsoides de velocidade linear — mesma escala; ||q̇||₂ ≤ 1 rad/s',y=0.98);fig.tight_layout(rect=(0,0,1,0.87),w_pad=2.0);fig.savefig(out/'elipsoides.png',dpi=160);plt.close(fig)
+     with (out/'elipsoides.csv').open('w',newline='',encoding='utf-8') as f:
+         wr=csv.writer(f);wr.writerow(['caso',*[f'q{i+1}_graus' for i in range(6)],'sigma1_linear','sigma2_linear','sigma3_linear','sigma_min_pose','kappa_pose']);wr.writerows(er)
+     print('Mapa e elipsoides em',out,'; candidatos precisam ser interpretados pela SVD; o ombro pode nao pertencer ao corte J3/J5.')

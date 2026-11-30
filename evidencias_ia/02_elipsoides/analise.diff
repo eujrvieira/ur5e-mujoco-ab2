@@ -1,0 +1,45 @@
+--- UR5e_Projeto2_Testes_ABCD.zip/analisar_manipulabilidade_ab2.py
++++ UR5e_Ajuste_Parte_C.zip/analisar_manipulabilidade_ab2.py
+@@ -37,7 +37,10 @@
+     rows=[]
+     for name,q in vals:
+         J=jacobiana(fk,q); U,s,Vt=np.linalg.svd(J);w,k,sm=metricas(J); direction=U[:,-1]
+-        print(name, 'q=',np.round(np.degrees(q),2),'sigma_min=',f'{sm:.3e}', 'posto=',np.linalg.matrix_rank(J,tol=1e-7), 'direcao perdida [v;omega]=',np.round(direction,4))
++        rank=int(np.linalg.matrix_rank(J,tol=1e-7))
++        print(name, 'q=',np.round(np.degrees(q),2),'w=',f'{w:.3e}', 'kappa=',f'{k:.3e}', 'sigma_min=',f'{sm:.3e}', 'posto=',rank, 'direcao inacessivel/mais fraca [v;omega]=',np.round(direction,4))
++        if rank == 6: print('  ATENCAO: candidato nao confirmado como singular pelo limiar de posto 1e-7.')
++        else: print('  Singularidade confirmada pelo posto; U identifica uma direcao no complemento da imagem de J.')
+         rows.append([name,*np.degrees(q),w,k,sm,int(np.linalg.matrix_rank(J,tol=1e-7)),*direction])
+     with (out/'singularidades.csv').open('w',newline='',encoding='utf-8') as f:
+         wr=csv.writer(f);wr.writerow(['tipo_candidato',*[f'q{i+1}_graus' for i in range(6)],'w','kappa','sigma_min','posto',*[f'u_perdido_{i+1}' for i in range(6)]]);wr.writerows(rows)
+@@ -55,18 +58,24 @@
+             z=q+rng.normal(0,.003,6)
+             if np.all(z>=low) and np.all(z<=high):near.append(z)
+     near=[q for q in near if metricas(jacobiana(fk,q))[2]<.01]
+-    worst=min(near or qs,key=lambda q:np.linalg.svd(jacobiana(fk,q)[:3],compute_uv=False)[-1])
+-    selected=[qs[-1],qs[len(qs)//2],worst]
++    # O criterio de selecao e a menor velocidade linear realizavel (sigma3 de Jv).
++    # Inclui candidatos proximos de singularidades e ordena pelo mesmo criterio.
++    pool=qs+near
++    pool.sort(key=lambda q: np.linalg.svd(jacobiana(fk,q)[:3],compute_uv=False)[-1])
++    selected=[pool[-1],pool[len(pool)//2],pool[0]]
+     # Elipsoide linear: próximo de uma singularidade de pose não implica necessariamente perda linear.
+     phi,theta=np.meshgrid(np.linspace(0,2*np.pi,45),np.linspace(0,np.pi,25));sphere=np.stack([np.cos(phi)*np.sin(theta),np.sin(phi)*np.sin(theta),np.cos(theta)])
+     fig=plt.figure(figsize=(13,5));maxr=max(np.linalg.svd(jacobiana(fk,q)[:3],compute_uv=False)[0] for q in selected)
+     er=[]
+-    for i,(name,q) in enumerate(zip(['Bem condicionada','Intermediária','Próxima de singularidade de pose' if near else 'Menor sigma linear amostrado'],selected)):
+-        J=jacobiana(fk,q);U,s,_=np.linalg.svd(J[:3],full_matrices=False);xyz=(U@np.diag(s)@sphere.reshape(3,-1)).reshape(sphere.shape);ax=fig.add_subplot(1,3,i+1,projection='3d');ax.plot_surface(*xyz,cmap='viridis',alpha=.7);ax.set(xlim=(-maxr,maxr),ylim=(-maxr,maxr),zlim=(-maxr,maxr),xlabel='vx (m/s)',ylabel='vy (m/s)',zlabel='vz (m/s)',title=f'{name}\nσmin linear={s[-1]:.3g} | pose={metricas(J)[2]:.3g}');ax.set_box_aspect((1,1,1));er.append([name,*np.degrees(q),*s,metricas(J)[2]])
+-    fig.tight_layout();fig.savefig(out/'elipsoides.png',dpi=160);plt.close(fig)
++    for i,(name,q) in enumerate(zip(['Maior σmin linear amostrado','σmin linear intermediário','Menor σmin linear amostrado'],selected)):
++        J=jacobiana(fk,q);U,s,_=np.linalg.svd(J[:3],full_matrices=False);xyz=(U@np.diag(s)@sphere.reshape(3,-1)).reshape(sphere.shape);ax=fig.add_subplot(1,3,i+1,projection='3d');ax.plot_surface(*xyz,cmap='viridis',alpha=.7);ax.set(xlim=(-maxr,maxr),ylim=(-maxr,maxr),zlim=(-maxr,maxr),xlabel='vx (m/s)',ylabel='vy (m/s)',zlabel='vz (m/s)',title=f'{name}\nσmin linear={s[-1]:.3g} | pose={metricas(J)[2]:.3g}');ax.set_box_aspect((1,1,1));er.append([name,*np.degrees(q),*s,metricas(J)[2],metricas(J)[1]]);print(name, 'sigma_min_linear=',f'{s[-1]:.6g}', 'sigma_min_pose=',f'{metricas(J)[2]:.6g}', 'kappa_pose=',f'{metricas(J)[1]:.6g}')
++    fig.suptitle('Elipsoides de velocidade linear — mesma escala; ||q̇||₂ ≤ 1 rad/s');fig.tight_layout();fig.savefig(out/'elipsoides.png',dpi=160);plt.close(fig)
+     with (out/'elipsoides.csv').open('w',newline='',encoding='utf-8') as f:
+-        wr=csv.writer(f);wr.writerow(['caso',*[f'q{i+1}_graus' for i in range(6)],'sigma1_linear','sigma2_linear','sigma3_linear','sigma_min_pose']);wr.writerows(er)
++        wr=csv.writer(f);wr.writerow(['caso',*[f'q{i+1}_graus' for i in range(6)],'sigma1_linear','sigma2_linear','sigma3_linear','sigma_min_pose','kappa_pose']);wr.writerows(er)
+     print('Mapa e elipsoides em',out,'; candidatos precisam ser interpretados pela SVD; o ombro pode nao pertencer ao corte J3/J5.')
++    print('Interpretacao: cotovelo estendido J3=0 (fronteira de alcance do braco); punho J5=0 (interna, alinhamento dos eixos do punho).')
++    print('O ombro exige interpretacao geometrica adicional; o candidato numerico nao estabelece sozinho a classificacao.')
++    print('J de pose sem escala: kappa e sigma dependem da escolha de unidades de metros e radianos. Os elipsoides usam somente Jv.')
+     if a.mostrar:
+         from mujoco import viewer
+         d=mujoco.MjData(m)

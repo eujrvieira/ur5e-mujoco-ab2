@@ -1,0 +1,9 @@
+Transcrição dos resumos de terminal enviados pelo aluno em 27/11/2026 (valores originais).
+ANTES
+PINV: pico bruto 5.161597273683351 °/s; pico medido 5.1608878315221824 °/s; erro max 0.01171181728007508 mm; sigma_min 0.00020059306962681725; saturacoes 0.
+DLS: pico bruto 5.145121044834274 °/s; pico medido 5.144933845257816 °/s; erro max 0.057445592965046165 mm; sigma_min 1.1829557161957882e-05; saturacoes 0.
+DEPOIS
+Cenario 2: excursao de 12 graus na direcao fraca, janela 4.00--4.65 s; sigma ponderado inicial da excursao=0.00630818. Pico articular nominal da familia=58.00 graus/s.
+PINV: pico bruto 324.9914014733105 °/s; pico medido 133.64503707081246 °/s; erro max 1.6104915144095617 mm; sigma_min 3.545242969040941e-05; saturacoes 1.
+DLS: pico bruto 7.205281035925577 °/s; pico medido 7.204701315097115 °/s; erro max 0.7102488251409667 mm; sigma_min 0.00011276230653149217; saturacoes 0.
+Ambos CONCLUIDO; 966 amostras; duracao_ref_s 8.65.

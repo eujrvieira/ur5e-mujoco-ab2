@@ -1,0 +1,61 @@
+--- UR5e_Projeto2_Testes_ABCD.zip/controle_velocidade_ab2.py
++++ UR5e_Ajuste_Cenario2.zip/controle_velocidade_ab2.py
+@@ -92,19 +92,49 @@
+                 if self.validar_ref(q,ref,T,.04):return q,T,ref
+         raise RuntimeError('Nao foi encontrada reta bem condicionada livre de contato.')
+     def cenario2(self):
+-        # Referência cartesiana derivada offline de uma família que passa pelo alinhamento do punho.
+-        # Em execução, nenhum ângulo de referência é enviado: só Td e twist desejado.
++        # Aproxima o alinhamento do punho, solicita uma pequena excursão
++        # na direção articular menos eficaz (SVD da Jacobiana ponderada),
++        # e depois atravessa J5=0. A família de poses é construída offline
++        # para ser geometricamente alcançável. O controlador recebe apenas
++        # a pose e o twist cartesianos, nunca os ângulos dessa família.
+         seeds=[np.deg2rad(x) for x in ([0,-75,90,-45,25,0],[90,-70,85,-80,25,20],[-90,-90,100,-65,25,0])]
+         seeds+=list(self.rng.uniform(np.deg2rad([-180,-130,35,-150,25,-180]),np.deg2rad([180,-35,130,30,25.0001,180]),(200,6)))
+         for q in seeds:
+-            q=q.copy();q[4]=np.deg2rad(25);end=q.copy();end[4]=np.deg2rad(-12);dq=end-q;T=9.
+-            if not all(self.livre(q+s*dq) for s in np.linspace(0,1,45)):continue
+-            sing=q.copy();sing[4]=0
++            q=q.copy();q[4]=np.deg2rad(25)
++            near=q.copy();near[4]=np.deg2rad(2.)
++            end=q.copy();end[4]=np.deg2rad(-12.)
++            sing=q.copy();sing[4]=0.
+             if metricas(jacobiana(self.fk,sing))[2]>1e-6:continue
+-            def ref(t):
+-                s,ds=smooth(t,T);qr=q+s*dq;return self.fk.fkine(qr),jacobiana(self.fk,qr)@(dq*ds)
+-            return q,T,ref
+-        raise RuntimeError('Nao encontrei passagem de punho singular sem contato.')
++            if not all(self.livre(x) for x in np.linspace(q,end,61)):continue
++            Jw=WEIGHT[:,None]*jacobiana(self.fk,near)
++            _,sv,Vt=np.linalg.svd(Jw)
++            direction=Vt[-1].copy()
++            # Normalização pela maior componente: amplitude em graus da
++            # junta que mais gira. Sinal fixado para reprodutibilidade.
++            idx=np.argmax(np.abs(direction));direction/=direction[idx]
++            for amp_deg in (12.,8.,5.):
++                for sign in (1.,-1.):
++                    dq=sign*np.deg2rad(amp_deg)*direction
++                    if not all(self.livre(near+u*dq) for u in np.linspace(0,1,61)):continue
++                    # Mantém a excursão próxima da singularidade do punho.
++                    if max(abs(near[4]),abs((near+dq)[4]))>np.deg2rad(5.):continue
++                    T1,Tp,T2=4.,.65,4.
++                    def pose_twist(qr,qdr):
++                        return self.fk.fkine(qr),jacobiana(self.fk,qr)@qdr
++                    def ref(t):
++                        if t<=T1:
++                            u,du=smooth(t,T1);return pose_twist(q+u*(near-q),du*(near-q))
++                        if t<=T1+Tp:
++                            phase=np.clip((t-T1)/Tp,0.,1.)
++                            u=np.sin(np.pi*phase)**2
++                            du=np.pi/Tp*np.sin(2*np.pi*phase)
++                            return pose_twist(near+u*dq,du*dq)
++                        u,du=smooth(t-T1-Tp,T2);return pose_twist(near+u*(end-near),du*(end-near))
++                    print(f'Cenario 2: excursao de {amp_deg:g} graus na direcao fraca, '
++                          f'janela {T1:.2f}--{T1+Tp:.2f} s; sigma ponderado inicial da excursao={sv[-1]:.6g}. '
++                          f'Pico articular nominal da familia={amp_deg*np.pi/Tp:.2f} graus/s.',flush=True)
++                    return q,T1+Tp+T2,ref
++        raise RuntimeError('Nao encontrei passagem e excursao perto da singularidade sem contato estatico.')
+     def cenario3(self):
+         # Prateleira anterior. Varredura na frente/acima das peças, com orientação fixa.
+         m=self.m;d=self.scratch;mujoco.mj_forward(m,d)

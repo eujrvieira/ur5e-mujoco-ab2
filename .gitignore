@@ -1,0 +1,8 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.vscode/
+mujoco_menagerie/
+relatorio_inspecao/
+registro_camera/

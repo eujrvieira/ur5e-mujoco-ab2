@@ -1,0 +1,6 @@
+Transcrição da saída enviada após regerar os gráficos em 30/11/2026.
+Cenário 1 DLS: erro maximo de orientacao = 0.032737 graus
+Cenário 2 DLS: erro maximo de orientacao = 0.319420 graus
+Cenário 2 PINV: erro maximo de orientacao = 0.175667 graus
+Cenário 3 DLS: erro maximo de orientacao = 0.108634 graus
+O aluno informou a geração dos painéis dos três cenários e a execução da análise de manipulabilidade. As figuras finais de trajetória ainda não foram enviadas ao chat.

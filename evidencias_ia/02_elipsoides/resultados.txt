@@ -1,0 +1,9 @@
+Valores antes: extraídos dos títulos da figura original de 27/11/2026 (arredondados).
+Caso | sigma_min linear | sigma_min pose
+Bem condicionada | 0.319 | 0.225
+Intermediária | 0.152 | 8.57e-05
+Próxima de singularidade de pose | 0.0165 | 0.000291
+Depois: transcrição da saída enviada pelo aluno em 30/11/2026.
+Maior σmin linear amostrado sigma_min_linear= 0.319119 sigma_min_pose= 0.225049 kappa_pose= 8.61617
+σmin linear intermediário sigma_min_linear= 0.147682 sigma_min_pose= 0.0297776 kappa_pose= 67.2981
+Menor σmin linear amostrado sigma_min_linear= 0.000774449 sigma_min_pose= 3.57165e-06 kappa_pose= 562209
